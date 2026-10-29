@@ -476,6 +476,44 @@ void MoveCenterTabController::setFrictionPercent( int value, bool notify )
     }
 }
 
+bool MoveCenterTabController::turnMomentum() const
+{
+    return settings::getSetting(
+        settings::BoolSetting::PLAYSPACE_turnMomentum );
+}
+
+void MoveCenterTabController::setTurnMomentum( bool value, bool notify )
+{
+    settings::setSetting( settings::BoolSetting::PLAYSPACE_turnMomentum,
+                          value );
+    if ( !value )
+    {
+        m_turnCentidegreesPerSecond = 0.0;
+    }
+
+    if ( notify )
+    {
+        emit turnMomentumChanged( value );
+    }
+}
+
+int MoveCenterTabController::turnFrictionPercent() const
+{
+    return settings::getSetting(
+        settings::IntSetting::PLAYSPACE_turnFrictionPercent );
+}
+
+void MoveCenterTabController::setTurnFrictionPercent( int value, bool notify )
+{
+    settings::setSetting( settings::IntSetting::PLAYSPACE_turnFrictionPercent,
+                          value );
+
+    if ( notify )
+    {
+        emit turnFrictionPercentChanged( value );
+    }
+}
+
 bool MoveCenterTabController::moveShortcutRight() const
 {
     return settings::getSetting(
@@ -960,6 +998,7 @@ void MoveCenterTabController::reset()
     m_offsetY = 0.0f;
     m_offsetZ = 0.0f;
     m_rotation = 0;
+    m_turnCentidegreesPerSecond = 0.0;
     m_lastControllerPosition[0] = 0.0f;
     m_lastControllerPosition[1] = 0.0f;
     m_lastControllerPosition[2] = 0.0f;
@@ -1091,6 +1130,7 @@ void MoveCenterTabController::zeroOffsets()
     m_offsetY = 0.0f;
     m_offsetZ = 0.0f;
     m_rotation = 0;
+    m_turnCentidegreesPerSecond = 0.0;
     emit offsetXChanged( m_offsetX );
     emit offsetYChanged( m_offsetY );
     emit offsetZChanged( m_offsetZ );
@@ -1886,6 +1926,7 @@ void MoveCenterTabController::resetOffsets( bool resetOffsetsJustPressed )
         m_offsetY = 0.0f;
         m_offsetZ = 0.0f;
         m_rotation = 0;
+        m_turnCentidegreesPerSecond = 0.0;
         emit offsetXChanged( m_offsetX );
         emit offsetYChanged( m_offsetY );
         emit offsetZChanged( m_offsetZ );
@@ -2270,6 +2311,12 @@ void MoveCenterTabController::updateHandTurn(
     auto rotateHandId = vr::VRSystem()->GetTrackedDeviceIndexForControllerRole(
         m_activeTurnHand );
 
+    const auto now = std::chrono::steady_clock::now();
+    const double secondsSinceLastTurnUpdate
+        = std::chrono::duration<double>( now - m_lastTurnUpdateTimePoint )
+              .count();
+    m_lastTurnUpdateTimePoint = now;
+
     if ( m_activeTurnHand == vr::TrackedControllerRole_Invalid
          || rotateHandId == vr::k_unTrackedDeviceIndexInvalid
          || rotateHandId >= vr::k_unMaxTrackedDeviceCount )
@@ -2277,6 +2324,39 @@ void MoveCenterTabController::updateHandTurn(
         if ( m_lastRotateHand != vr::TrackedControllerRole_Invalid )
         {
             m_lastHandQuaternion.w = k_quaternionInvalidValue;
+            if ( !turnMomentum() )
+            {
+                m_turnCentidegreesPerSecond = 0.0;
+            }
+        }
+        else if ( m_turnCentidegreesPerSecond != 0.0 )
+        {
+            // turnFrictionPercent / 10 is the decay rate per second, so 10%
+            // halves the spin in about 0.7 s and 0% never slows down.
+            m_turnCentidegreesPerSecond
+                *= std::exp( -turnFrictionPercent() * 0.1
+                             * secondsSinceLastTurnUpdate );
+            if ( std::abs( m_turnCentidegreesPerSecond )
+                 < k_turnMomentumHalt_centidegPerSec )
+            {
+                m_turnCentidegreesPerSecond = 0.0;
+            }
+            else
+            {
+                int newRotationAngleDeg
+                    = static_cast<int>( round( m_turnCentidegreesPerSecond
+                                               * secondsSinceLastTurnUpdate ) )
+                      + m_rotation;
+                if ( newRotationAngleDeg > 18000 )
+                {
+                    newRotationAngleDeg -= 36000;
+                }
+                else if ( newRotationAngleDeg < -18000 )
+                {
+                    newRotationAngleDeg += 36000;
+                }
+                setRotation( newRotationAngleDeg );
+            }
         }
         m_lastRotateHand = m_activeTurnHand;
         return;
@@ -2314,6 +2394,7 @@ void MoveCenterTabController::updateHandTurn(
         if ( m_lastHandQuaternion.w < k_quaternionUnderIsInvalidValueThreshold )
         {
             m_lastHandQuaternion = m_handQuaternion;
+            m_turnCentidegreesPerSecond = 0.0;
         }
 
         else
@@ -2326,6 +2407,13 @@ void MoveCenterTabController::updateHandTurn(
 
             // Calculate yaw from quaternion.
             double handYawDiff = quaternion::getYaw( handDiffQuaternion );
+
+            if ( secondsSinceLastTurnUpdate > 0.0 )
+            {
+                m_turnCentidegreesPerSecond = handYawDiff
+                                              * k_radiansToCentidegrees
+                                              / secondsSinceLastTurnUpdate;
+            }
 
             int newRotationAngleDeg = static_cast<int>(
                 round( handYawDiff * k_radiansToCentidegrees ) + m_rotation );
@@ -2806,6 +2894,7 @@ void MoveCenterTabController::eventLoopTick(
             // factor in the time motion was paused during the open dash
             m_lastDragUpdateTimePoint = std::chrono::steady_clock::now();
             m_lastGravityUpdateTimePoint = std::chrono::steady_clock::now();
+            m_lastTurnUpdateTimePoint = std::chrono::steady_clock::now();
         }
 
         // force chaperone bounds visible if turn or drag settings

@@ -88,6 +88,51 @@ GroupBox {
                 }
             }
         }
+
+        RowLayout {
+            Layout.fillWidth: true
+
+            MyToggleButton {
+                id: turnMomentum
+                text: "Turn Momentum"
+                onCheckedChanged: {
+                    MoveCenterTabController.turnMomentum = this.checked
+                }
+            }
+
+            Item {
+                Layout.fillWidth: true
+            }
+
+            MyText {
+                text: "Friction:"
+                horizontalAlignment: Text.AlignRight
+                Layout.rightMargin: 10
+            }
+
+            MySlider {
+                id: turnFrictionSlider
+                from: 0
+                to: 100
+                stepSize: 1
+                value: 10
+                enabled: turnMomentum.checked
+                Layout.preferredWidth: 300
+                Layout.alignment: Qt.AlignVCenter | Qt.AlignRight
+                onValueChanged: {
+                    turnFrictionText.text = turnFrictionSlider.value + "%"
+                    MoveCenterTabController.turnFrictionPercent = turnFrictionSlider.value
+                }
+            }
+
+            MyText {
+                id: turnFrictionText
+                text: "10%"
+                horizontalAlignment: Text.AlignRight
+                Layout.preferredWidth: 70
+                Layout.rightMargin: 10
+            }
+        }
     }
 
     Component.onCompleted: {
@@ -95,6 +140,8 @@ GroupBox {
         turnBindRight.checked = MoveCenterTabController.turnBindRight
         turnComfortSlider.value = MoveCenterTabController.turnComfortFactor
         turnBounds.checked = MoveCenterTabController.turnBounds
+        turnMomentum.checked = MoveCenterTabController.turnMomentum
+        turnFrictionSlider.value = MoveCenterTabController.turnFrictionPercent
     }
 
     Connections {
@@ -111,6 +158,12 @@ GroupBox {
         }
         onTurnBoundsChanged: {
             turnBounds.checked = MoveCenterTabController.turnBounds
+        }
+        onTurnMomentumChanged: {
+            turnMomentum.checked = MoveCenterTabController.turnMomentum
+        }
+        onTurnFrictionPercentChanged: {
+            turnFrictionSlider.value = MoveCenterTabController.turnFrictionPercent
         }
     }
 }

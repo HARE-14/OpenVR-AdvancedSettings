@@ -47,6 +47,21 @@ int main( int argc, char* argv[] )
     openvr_init::initializeOpenVR(
         openvr_init::OpenVrInitializationType::Overlay );
 
+    // Launched outside Steam, vrserver keyed this process as
+    // system.generated.advancedsettings.exe and it came up with the OVRAS
+    // default bindings instead of the Steam app's. Must run before
+    // SteamIVRInput sets the action manifest. pid 0 made vrserver log
+    // "Setting app steam.overlay.1009850 PID to 0", so pass the real pid.
+    const auto identifyError = vr::VRApplications()->IdentifyApplication(
+        static_cast<uint32_t>( QCoreApplication::applicationPid() ),
+        application_strings::applicationKey );
+    if ( identifyError != vr::VRApplicationError_None )
+    {
+        LOG( WARNING ) << "IdentifyApplication failed: "
+                       << vr::VRApplications()->GetApplicationsErrorNameFromEnum(
+                              identifyError );
+    }
+
     try
     {
         QQmlEngine qmlEngine;

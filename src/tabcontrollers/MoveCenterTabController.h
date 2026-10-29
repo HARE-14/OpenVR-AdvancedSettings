@@ -22,6 +22,8 @@ constexpr double k_terminalVelocity_mps = 50.0;
 // k_frictionHalt_mps must be sufficiently small to allow a single tick of
 // gravity through
 constexpr double k_frictionHalt_mps = 0.0000001;
+// below this a 20 ms tick turns less than 1 centidegree (m_rotation's unit)
+constexpr double k_turnMomentumHalt_centidegPerSec = 50.0;
 // give the max offset a buffer to avoid crossing when traveling at astronomical
 // velocities
 constexpr double k_maxOpenvrWorkingSetOffest = 39900.0;
@@ -89,6 +91,10 @@ class MoveCenterTabController : public QObject
                     NOTIFY smoothTurnRateChanged )
     Q_PROPERTY( int frictionPercent READ frictionPercent WRITE
                     setFrictionPercent NOTIFY frictionPercentChanged )
+    Q_PROPERTY( bool turnMomentum READ turnMomentum WRITE setTurnMomentum
+                    NOTIFY turnMomentumChanged )
+    Q_PROPERTY( int turnFrictionPercent READ turnFrictionPercent WRITE
+                    setTurnFrictionPercent NOTIFY turnFrictionPercentChanged )
     Q_PROPERTY( bool moveShortcutRight READ moveShortcutRight WRITE
                     setMoveShortcutRight NOTIFY moveShortcutRightChanged )
     Q_PROPERTY( bool moveShortcutLeft READ moveShortcutLeft WRITE
@@ -205,6 +211,8 @@ private:
     double m_velocity[3] = { 0.0, 0.0, 0.0 };
     std::chrono::steady_clock::time_point m_lastGravityUpdateTimePoint;
     std::chrono::steady_clock::time_point m_lastDragUpdateTimePoint;
+    double m_turnCentidegreesPerSecond = 0.0;
+    std::chrono::steady_clock::time_point m_lastTurnUpdateTimePoint;
     vr::HmdQuad_t* m_collisionBoundsForReset;
     uint32_t m_collisionBoundsCountForReset = 0;
     vr::HmdMatrix34_t m_universeCenterForReset
@@ -246,6 +254,8 @@ public:
     int snapTurnAngle() const;
     int smoothTurnRate() const;
     int frictionPercent() const;
+    bool turnMomentum() const;
+    int turnFrictionPercent() const;
     bool moveShortcutRight() const;
     bool moveShortcutLeft() const;
     bool turnBindRight() const;
@@ -320,6 +330,8 @@ public slots:
     void setSnapTurnAngle( int value, bool notify = true );
     void setSmoothTurnRate( int value, bool notify = true );
     void setFrictionPercent( int value, bool notify = true );
+    void setTurnMomentum( bool value, bool notify = true );
+    void setTurnFrictionPercent( int value, bool notify = true );
 
     void setMoveShortcutRight( bool value, bool notify = true );
     void setMoveShortcutLeft( bool value, bool notify = true );
@@ -369,6 +381,8 @@ signals:
     void snapTurnAngleChanged( int value );
     void smoothTurnRateChanged( int value );
     void frictionPercentChanged( int value );
+    void turnMomentumChanged( bool value );
+    void turnFrictionPercentChanged( int value );
     void moveShortcutRightChanged( bool value );
     void moveShortcutLeftChanged( bool value );
     void turnBindRightChanged( bool value );

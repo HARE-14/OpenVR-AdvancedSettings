@@ -293,6 +293,10 @@ private:
                           SettingCategory::Playspace,
                           QtInfo{ "adjustChaperone4" },
                           false },
+        BoolSettingValue{ BoolSetting::PLAYSPACE_turnMomentum,
+                          SettingCategory::Playspace,
+                          QtInfo{ "turnMomentum" },
+                          false },
 
         BoolSettingValue{ BoolSetting::APPLICATION_disableVersionCheck,
                           SettingCategory::Application,
@@ -604,6 +608,10 @@ private:
                          SettingCategory::Playspace,
                          QtInfo{ "frictionPercent" },
                          0 },
+        IntSettingValue{ IntSetting::PLAYSPACE_turnFrictionPercent,
+                         SettingCategory::Playspace,
+                         QtInfo{ "turnFrictionPercent" },
+                         10 },
 
         IntSettingValue{ IntSetting::APPLICATION_debugState,
                          SettingCategory::Application,
