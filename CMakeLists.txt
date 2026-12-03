@@ -292,7 +292,7 @@ target_include_directories(AdvancedSettings PUBLIC
 )
 
 target_compile_definitions(AdvancedSettings PRIVATE
-    APPLICATION_VERSION=\"${PROJECT_VERSION}\"
+    APPLICATION_VERSION=\"${PROJECT_VERSION}-momentum\"
 )
 
 add_library(openvr_api SHARED IMPORTED)

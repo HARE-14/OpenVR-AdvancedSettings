@@ -27,6 +27,7 @@ enum class BoolSetting
     PLAYSPACE_frameDashboardFix,
     PLAYSPACE_frameFloorPanelForced,
     PLAYSPACE_invertSpaceOrient,
+    PLAYSPACE_turnMomentum,
 
     APPLICATION_disableVersionCheck,
     APPLICATION_previousShutdownSafe,
@@ -131,6 +132,7 @@ enum class IntSetting
     PLAYSPACE_dragComfortFactor,
     PLAYSPACE_turnComfortFactor,
     PLAYSPACE_frictionPercent,
+    PLAYSPACE_turnFrictionPercent,
 
     APPLICATION_customTickRateMs,
 
